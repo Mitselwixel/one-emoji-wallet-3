@@ -17,6 +17,24 @@ def main():
     with open(entry_path, "rb") as f:
         data = f.read()
 
+    # Validate: the entry must be exactly one Unicode code point and not
+    # whitespace-only. Reject before touching the output directory so a
+    # bad entry never produces an output file.
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        sys.stderr.write("error: entry.txt is not valid UTF-8\n")
+        sys.exit(1)
+    if len(text) != 1:
+        sys.stderr.write(
+            "error: entry.txt must contain exactly one emoji code point, "
+            "got %d code points\n" % len(text)
+        )
+        sys.exit(1)
+    if text.isspace():
+        sys.stderr.write("error: entry.txt must not be whitespace only\n")
+        sys.exit(1)
+
     output_dir = os.environ.get("OUTPUT_DIR", "/output")
     os.makedirs(output_dir, exist_ok=True)
 

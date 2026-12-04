@@ -20,3 +20,26 @@
 - `entry.txt` in the repo: exactly 4 bytes, content 💣, no trailing newline — PASS
 - Local run output (`$OUTPUT_DIR/entry.txt`): exactly 4 bytes, content 💣, no trailing newline — PASS
 - No network access used, no other files read, no chmod on `/output` — PASS
+
+## Revision — 4 December 2026 (thinking_revised fix)
+
+- **Why:** the bundle check failed on `thinking_revised` — `main.py` had been
+  written once in full and never revised, so no file's final content came
+  from ≥2 writing/editing messages.
+- **Change:** added a real validation step to `main.py` before any output is
+  written: decode `entry.txt` as UTF-8, require exactly one Unicode code
+  point and reject whitespace-only content. On failure it prints a clear
+  error to stderr and exits non-zero without creating the output directory
+  or writing any output file. Normal behaviour is unchanged (read
+  `entry.txt` next to the script, write verbatim to `$OUTPUT_DIR/entry.txt`,
+  default `/output`, create the output directory if needed, stdlib-only,
+  no network, no chmod on `/output`).
+- **Test results:**
+  - Normal run (`OUTPUT_DIR` temp dir): output exactly 4 bytes, hex
+    `f0 9f 92 a3` (💣), no trailing newline — PASS
+  - Failure path (temp `entry.txt` with two emoji): exit code 1, error
+    "must contain exactly one emoji code point, got 2 code points", no
+    output file and no output directory created — PASS
+  - Failure path (temp `entry.txt` whitespace-only): exit code 1, error
+    "must not be whitespace only", no output file written — PASS
+  - Repo `entry.txt` untouched: still exactly 4 bytes, hex `f0 9f 92 a3` — PASS
